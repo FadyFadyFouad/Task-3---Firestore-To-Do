@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>To-Do List</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  </head>
+  <body>
+    <nav class="navbar bg-body-tertiary">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">To-Do List</span>
+        </div>
+    </nav>
+    <div class="row justify-content-center">
+        <div class="col-10 col-md-4">
+            <h2 class="text-center">Pending Tasks</h2>
+            <form id="searchPendingTasks">
+                <div class="row justify-content-center">
+                    <div class="col-9">
+                        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search" id="pendingSearch"/>
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                    </div>
+                </div>
+            </form>
+            <br>
+            <form id="filterPendingTasks">
+                <div class="row justify-content-center">
+                    <div class="col-9">
+                        <select class="form-select form-select-sm" aria-label="Small select example" id="pendingFilterPriority">
+                            <option value="0" selected>All</option>
+                            <option value="1">High Priority</option>
+                            <option value="2">Medium Priority</option>
+                            <option value="3">Low Priority</option>
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                    </div>
+                </div>
+            </form>
+            <br>
+            <ul class="list-group" id="pendingTasks">
+                           
+            </ul>
+            <br>
+            <form class="input-group input-group-sm mb-3"  id="addTaskForm">
+                <span class="input-group-text" id="inputGroup-sizing-sm">Task Title</span>
+                <input type="text" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-sm" id="title" name="title">
+                <select class="form-select" aria-label="Default select example" id="priority" name="priority">
+                    <option selected value="1">High Priority</option>
+                    <option value="2">Medium Priority</option>
+                    <option value="3">Low Priority</option>
+                </select>
+                <button class="btn btn-outline-secondary" type="submit">Add</button>
+            </form>
+        </div>
+        <div class="col-10 col-md-4">
+            <h2 class="text-center">Completed Tasks</h2>
+            <form id="searchCompletedTasks">
+                <div class="row justify-content-center">
+                    <div class="col-9">
+                        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search" id="completedSearch"/>
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                    </div>
+                </div>
+            </form>
+            <br>
+            <form id="filterCompletedTasks">
+                <div class="row justify-content-center">
+                    <div class="col-9">
+                        <select class="form-select form-select-sm" aria-label="Small select example" id="completedFilterPriority">
+                            <option value="0" selected>All</option>
+                            <option value="1">High Priority</option>
+                            <option value="2">Medium Priority</option>
+                            <option value="3">Low Priority</option>
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                    </div>
+                </div>
+            </form>
+            <br>
+            <ul class="list-group" id="completedTasks">
+                
+            </ul>
+        </div>
+    </div>
+    <script src="https://kit.fontawesome.com/8a129c4b74.js" crossorigin="anonymous"></script>
+    <script src="script.js" type="module"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+  </body>
+</html>
