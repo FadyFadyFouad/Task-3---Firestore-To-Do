@@ -47,33 +47,34 @@ querySnapshot.forEach((doc) => {
   }
 });
 
-// Complete Task Function (moves task from pending to completed)
-function completeTask(i){
-    let task = pendingTasks.splice(i,1);
-    const completedTask = doc(db, "Tasks", task[i].title);
-    // Set the "capital" field of the city 'DC'
-    updateDoc(completedTask, {
-    Completed: true
-    });
-    completedTasks.push(task[i]);
-    rerenderTasks();
-}
-
 // Render Tasks Function
 function rerenderTasks(){
     document.getElementById("pendingTasks").innerHTML = "";
     document.getElementById("completedTasks").innerHTML = "";
+
+    let pendingHTML = "";
     for(let i = 0; i < pendingTasks.length; i++){
-        document.getElementById("pendingTasks").innerHTML += "<form id='" + pendingTasks[i].title + "'><li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' id='btn-" + pendingTasks[i].title + "'><i class='fa-solid fa-circle-check'></i></button></div></div></li></form>";
-        document.getElementById(pendingTasks[i].title).addEventListener("submit", function(event) {
-            let task = pendingTasks.splice(i,1);
-            const completedTask = doc(db, "Tasks", task[i].title);
-            // Set the "capital" field of the city 'DC'
-            updateDoc(completedTask, {
+        pendingHTML += "<form id='" + pendingTasks[i].title + "'><li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' id='btn-" + pendingTasks[i].title + "'><i class='fa-solid fa-circle-check'></i></button></div></div></li></form>";
+    }
+    document.getElementById("pendingTasks").innerHTML = pendingHTML;
+
+    for(let i = 0; i < pendingTasks.length; i++){
+        let task = pendingTasks[i];
+        let formEl = document.getElementById(task.title);
+        if (!formEl) continue;
+        formEl.addEventListener("submit", async function(event) {
+            event.preventDefault();
+            let compTask = pendingTasks.splice(pendingTasks.findIndex(t => t.title == task.title),1)[0];
+            const completedTask = await doc(db, "Tasks", compTask.title);
+            await updateDoc(completedTask, {
             Completed: true
             });
-            completedTasks.push(task[i]);
-            rerenderTasks();
+            completedTasks.push(compTask);
+            let el = document.getElementById(compTask.title);
+            if (el) el.remove();
+            document.getElementById("completedTasks").innerHTML += "<li class='list-group-item' id='completedTask" + (completedTasks.length - 1) + "'>" + compTask.title + "</li>";
+            
+            // rerenderTasks();
         });
     }
 
@@ -86,7 +87,7 @@ function rerenderTasks(){
 rerenderTasks();
 
 // Add Task Function
-document.getElementById("addTaskForm").addEventListener("submit", async function(event){
+document.getElementById("addTaskForm").addEventListener("submit", function(event){
     event.preventDefault();
     let title = document.getElementById('title').value;
     let priority = document.getElementById('priority').value;
@@ -94,9 +95,27 @@ document.getElementById("addTaskForm").addEventListener("submit", async function
         alert("A task with this title already exists!");
         return;
     }
-    await setDoc(doc(db, "Tasks", title), {Title: title, Priority: priority, Completed: false});
+    setDoc(doc(db, "Tasks", title), {Title: title, Priority: priority, Completed: false});
     pendingTasks.push(new Task(title, priority));
-    rerenderTasks();
+    let task = pendingTasks[pendingTasks.length - 1];
+    // append without rebuilding whole innerHTML (preserve existing listeners)
+    document.getElementById("pendingTasks").insertAdjacentHTML("beforeend", "<form id='" + task.title + "'><li class='list-group-item' id='pendingTask" + (pendingTasks.length - 1) + "'><div class='row justify-content-center'><div class='col-10'>" + task.title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' id='btn-" + task.title + "'><i class='fa-solid fa-circle-check'></i></button></div></div></li></form>");
+    document.getElementById(task.title).addEventListener("submit", function(event) {
+            event.preventDefault();
+            let compTask = pendingTasks.splice(pendingTasks.findIndex(t => t.title == task.title ),1)[0];
+            const completedTask = doc(db, "Tasks", compTask.title);
+            updateDoc(completedTask, {
+            Completed: true
+            });
+            completedTasks.push(compTask);
+            let el = document.getElementById(compTask.title);
+            if (el) el.remove();
+            document.getElementById("completedTasks").innerHTML += "<li class='list-group-item' id='completedTask" + (completedTasks.length - 1) + "'>" + compTask.title + "</li>";
+            
+            // rerenderTasks();
+        });
+    this.reset();
+    // rerenderTasks();
 });
 
 
@@ -109,11 +128,36 @@ document.getElementById("filterPendingTasks").addEventListener("submit", functio
         rerenderTasks();
     }
     else{
-        document.getElementById("pendingTasks").innerHTML = "";
+        const container = document.getElementById("pendingTasks");
+        let pendingHTML = "";
+        const shown = [];
         for(let i = 0; i < pendingTasks.length; i++){
             if(pendingTasks[i].priority == pendingFilterPriority){
-                document.getElementById("pendingTasks").innerHTML += "<li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' onclick='completeTask(" + i + ")'><i class='fa-solid fa-circle-check'></i></button></div></div></li>";
+                pendingHTML += "<form id='" + pendingTasks[i].title + "'><li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' id='btn-" + pendingTasks[i].title + "'><i class='fa-solid fa-circle-check'></i></button></div></div></li></form>";
+                shown.push(pendingTasks[i]);
             }
+        }
+        container.innerHTML = pendingHTML;
+        // attach listeners for shown tasks
+        for(let j = 0; j < shown.length; j++){
+            let task = shown[j];
+            let formEl = document.getElementById(task.title);
+            if (!formEl) continue;
+            formEl.addEventListener("submit", async function(event) {
+                event.preventDefault();
+                let idx = pendingTasks.findIndex(t => t.title == task.title);
+                if (idx === -1) return;
+                let taskToComplete = pendingTasks.splice(idx,1)[0];
+                const completedTask = await doc(db, "Tasks", taskToComplete.title);
+                await updateDoc(completedTask, {
+                Completed: true
+                });
+                completedTasks.push(taskToComplete);
+                document.getElementById("completedTasks").innerHTML += "<li class='list-group-item' id='completedTask" + (completedTasks.length - 1) + "'>" + taskToComplete.title + "</li>";
+                let el = document.getElementById(taskToComplete.title);
+                if (el) el.remove();
+                // rerenderTasks();
+            });
         }
     }
 });
@@ -139,11 +183,34 @@ document.getElementById("filterCompletedTasks").addEventListener("submit", funct
 document.getElementById("searchPendingTasks").addEventListener("submit", function(event){
     event.preventDefault();
     let pendingSearch = document.getElementById("pendingSearch").value; 
-    document.getElementById("pendingTasks").innerHTML = "";
+    const container = document.getElementById("pendingTasks");
+    let pendingHTML = "";
+    const shown = [];
     for(let i = 0; i < pendingTasks.length; i++){
         if (pendingTasks[i].title.toLowerCase().includes(pendingSearch)){
-            document.getElementById("pendingTasks").innerHTML += "<li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' onclick='completeTask(" + i + ")'><i class='fa-solid fa-circle-check'></i></button></div></div></li>";
+            pendingHTML += "<form id='" + pendingTasks[i].title + "'><li class='list-group-item' id='pendingTask" + i + "'><div class='row justify-content-center'><div class='col-10'>" + pendingTasks[i].title + "</div><div class='col-2'><button class='btn btn-primary justify-content-end' type='submit' id='btn-" + pendingTasks[i].title + "'><i class='fa-solid fa-circle-check'></i></button></div></div></li></form>";
+            shown.push(pendingTasks[i]);
         }
+    }
+    container.innerHTML = pendingHTML;
+    for(let j = 0; j < shown.length; j++){
+        let task = shown[j];
+        let formEl = document.getElementById(task.title);
+        if (!formEl) continue;
+        formEl.addEventListener("submit", async function(event) {
+            event.preventDefault();
+            let idx = pendingTasks.findIndex(t => t.title == task.title);
+            if (idx === -1) return;
+            let taskToComplete = pendingTasks.splice(idx,1)[0];
+            const completedTask = await doc(db, "Tasks", taskToComplete.title);
+            await updateDoc(completedTask, {
+            Completed: true
+            });
+            completedTasks.push(taskToComplete);
+            document.getElementById("completedTasks").innerHTML += "<li class='list-group-item' id='completedTask" + (completedTasks.length - 1) + "'>" + taskToComplete.title + "</li>";
+            let el = document.getElementById(taskToComplete.title);
+            if (el) el.remove();
+        });
     }
 });
 
